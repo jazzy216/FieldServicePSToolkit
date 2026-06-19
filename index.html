@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Field Service PowerShell Toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f0e;
+    --bg-surface: #131614;
+    --bg-card: #171a18;
+    --bg-code: #0b0d0c;
+    --border: #1e2420;
+    --border-bright: #2a3330;
+    --green: #39d96a;
+    --green-dim: #28a04e;
+    --green-faint: #1a3b26;
+    --text-primary: #e8ede9;
+    --text-secondary: #7a9080;
+    --text-muted: #4a5c50;
+    --tag-bg: #0f2018;
+    --tag-border: #1d3a28;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Geist', -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px 24px;
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    background: var(--bg-surface);
+  }
+
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--green-faint);
+    border: 1px solid var(--tag-border);
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--green);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: 'Geist Mono', monospace;
+    margin-bottom: 10px;
+  }
+
+  .dot-live {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+    line-height: 1.1;
+  }
+
+  .header-sub {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 5px;
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 97px);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    background: var(--bg-surface);
+    position: sticky;
+    top: 0;
+    height: calc(100vh - 97px);
+    overflow-y: auto;
+  }
+
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0 20px;
+    margin-bottom: 8px;
+    font-family: 'Geist Mono', monospace;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.12s ease;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .nav-item:hover {
+    background: var(--bg-card);
+    color: var(--text-primary);
+  }
+
+  .nav-item.active {
+    border-left-color: var(--green);
+    background: var(--green-faint);
+    color: var(--green);
+  }
+
+  .nav-num {
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    min-width: 16px;
+  }
+
+  .nav-item.active .nav-num { color: var(--green-dim); }
+
+  /* ── Main Content ── */
+  .main {
+    padding: 32px 40px;
+    max-width: 900px;
+  }
+
+  /* ── Script Card ── */
+  .script-section {
+    display: none;
+  }
+  .script-section.active {
+    display: block;
+  }
+
+  .script-header {
+    margin-bottom: 20px;
+  }
+
+  .script-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-size: 11px;
+    font-family: 'Geist Mono', monospace;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 3px;
+    border: 1px solid var(--tag-border);
+    background: var(--tag-bg);
+    color: var(--green);
+    letter-spacing: 0.04em;
+  }
+
+  .tag.orange {
+    background: #1e1500;
+    border-color: #3d2d00;
+    color: #f0a020;
+  }
+
+  .tag.blue {
+    background: #0d1825;
+    border-color: #1a3050;
+    color: #5aacf0;
+  }
+
+  .script-title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .script-desc {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    max-width: 620px;
+  }
+
+  /* ── Warning / Info Boxes ── */
+  .alert {
+    display: flex;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    line-height: 1.5;
+    border: 1px solid;
+  }
+
+  .alert.warn {
+    background: #1a1200;
+    border-color: #3d2d00;
+    color: #c8880a;
+  }
+
+  .alert.info {
+    background: #0d1825;
+    border-color: #1a3050;
+    color: #5aacf0;
+  }
+
+  .alert.success {
+    background: var(--green-faint);
+    border-color: var(--tag-border);
+    color: var(--green);
+  }
+
+  .alert-icon {
+    font-size: 14px;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  /* ── Code Block ── */
+  .code-wrap {
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+
+  .code-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: #0f120f;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-lang {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .copy-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--border-bright);
+    border-radius: 4px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-family: 'Geist', sans-serif;
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .copy-btn:hover {
+    background: var(--green-faint);
+    border-color: var(--tag-border);
+    color: var(--green);
+  }
+
+  .copy-btn.copied {
+    background: var(--green-faint);
+    border-color: var(--green-dim);
+    color: var(--green);
+  }
+
+  pre {
+    background: var(--bg-code);
+    padding: 20px;
+    overflow-x: auto;
+    margin: 0;
+  }
+
+  code {
+    font-family: 'Geist Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #c8d8c4;
+    display: block;
+    white-space: pre;
+  }
+
+  /* syntax */
+  .kw { color: #7ec8a0; }    /* keywords */
+  .cm { color: #4a6050; }    /* comments */
+  .str { color: #e8c87a; }   /* strings */
+  .var { color: #a8d4f0; }   /* variables */
+  .fn { color: #f0c0a0; }    /* function names */
+  .num { color: #c0a0f0; }   /* numbers/values */
+  .op { color: #80a890; }    /* operators */
+
+  /* ── Usage / Notes ── */
+  .notes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .note-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+
+  .note-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-family: 'Geist Mono', monospace;
+  }
+
+  .note-val {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .note-val code {
+    display: inline;
+    background: var(--bg-code);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 11.5px;
+    color: var(--green);
+    white-space: nowrap;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+  }
+
+  /* ── Mobile ── */
+  @media (max-width: 700px) {
+    header { padding: 20px; }
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 4px; padding: 12px; border-right: none; border-bottom: 1px solid var(--border); }
+    .sidebar-label { display: none; }
+    .nav-item { padding: 7px 12px; border-left: none; border-bottom: 2px solid transparent; border-radius: 4px; }
+    .nav-item.active { border-bottom-color: var(--green); }
+    .main { padding: 20px; }
+    .notes-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="header-badge"><span class="dot-live"></span> PS Toolkit v1.0</div>
+    <h1>Field Service PowerShell Toolkit</h1>
+    <p class="header-sub">6 essential scripts for IT field service technicians — copy &amp; run</p>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar Nav -->
+  <nav class="sidebar">
+    <div class="sidebar-label">Scripts</div>
+    <div class="nav-item active" onclick="showScript(0, this)"><span class="nav-num">01</span> Rename Hostname</div>
+    <div class="nav-item" onclick="showScript(1, this)"><span class="nav-num">02</span> User Account Info</div>
+    <div class="nav-item" onclick="showScript(2, this)"><span class="nav-num">03</span> Network Diagnostics</div>
+    <div class="nav-item" onclick="showScript(3, this)"><span class="nav-num">04</span> Disk &amp; Hardware Info</div>
+    <div class="nav-item" onclick="showScript(4, this)"><span class="nav-num">05</span> Service Restart</div>
+    <div class="nav-item" onclick="showScript(5, this)"><span class="nav-num">06</span> Remote Session Log</div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ═══ SCRIPT 01: Rename Hostname ═══ -->
+    <section class="script-section active" id="s0">
+      <div class="script-header">
+        <div class="script-meta">
+          <span class="tag">Admin Required</span>
+          <span class="tag orange">Reboot Needed</span>
+        </div>
+        <h2 class="script-title">Rename Computer Hostname</h2>
+        <p class="script-desc">Renames the local machine using your site/department naming convention, validates the new name against Windows limits, and schedules a reboot. Logs the old and new name with timestamp for asset records.</p>
+      </div>
+
+      <div class="alert warn">
+        <span class="alert-icon">⚡</span>
+        <span>Run as Administrator. The rename takes effect after reboot — do not close active user sessions until confirmed.</span>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-toolbar">
+          <span class="code-lang">PowerShell</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code0')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <pre><code id="code0"><span class="cm">#Requires -RunAsAdministrator
+# ────────────────────────────────────────────────
+# Script : Rename-Hostname.ps1
+# Purpose: Rename this machine + log the change
+# Usage  : .\Rename-Hostname.ps1 -NewName "DEPT-PC-001"
+# ────────────────────────────────────────────────</span>
+
+<span class="kw">param</span> (
+    [<span class="kw">Parameter</span>(Mandatory)]
+    [<span class="kw">ValidatePattern</span>(<span class="str">'^[A-Za-z0-9\-]{1,15}$'</span>)]
+    [<span class="kw">string</span>] <span class="var">$NewName</span>,
+
+    [<span class="kw">switch</span>] <span class="var">$SkipReboot</span>
+)
+
+<span class="var">$OldName</span>   = <span class="var">$env:COMPUTERNAME</span>
+<span class="var">$Timestamp</span> = <span class="fn">Get-Date</span> <span class="op">-Format</span> <span class="str">"yyyy-MM-dd HH:mm:ss"</span>
+<span class="var">$LogFile</span>   = <span class="str">"C:\Logs\HostnameChange.log"</span>
+
+<span class="cm"># Ensure log directory exists</span>
+<span class="kw">if</span> (<span class="op">-not</span> (<span class="fn">Test-Path</span> <span class="str">"C:\Logs"</span>)) {
+    <span class="fn">New-Item</span> <span class="op">-ItemType</span> Directory <span class="op">-Path</span> <span class="str">"C:\Logs"</span> | <span class="fn">Out-Null</span>
+}
+
+<span class="fn">Write-Host</span> <span class="str">"`nCurrent name : $OldName"</span> <span class="op">-ForegroundColor</span> Cyan
+<span class="fn">Write-Host</span> <span class="str">"New name      : $NewName"</span> <span class="op">-ForegroundColor</span> Green
+
+<span class="kw">try</span> {
+    <span class="fn">Rename-Computer</span> <span class="op">-NewName</span> <span class="var">$NewName</span> <span class="op">-Force</span> <span class="op">-ErrorAction</span> Stop
+
+    <span class="var">$LogEntry</span> = <span class="str">"[$Timestamp] RENAME: $OldName -> $NewName | User: $env:USERNAME"</span>
+    <span class="fn">Add-Content</span> <span class="op">-Path</span> <span class="var">$LogFile</span> <span class="op">-Value</span> <span class="var">$LogEntry</span>
+    <span class="fn">Write-Host</span> <span class="str">"`n[OK] Rename successful. Log: $LogFile"</span> <span class="op">-ForegroundColor</span> Green
+
+    <span class="kw">if</span> (<span class="op">-not</span> <span class="var">$SkipReboot</span>) {
+        <span class="fn">Write-Host</span> <span class="str">"Rebooting in 30 seconds... (Ctrl+C to cancel)"</span> <span class="op">-ForegroundColor</span> Yellow
+        <span class="fn">Start-Sleep</span> <span class="op">-Seconds</span> <span class="num">30</span>
+        <span class="fn">Restart-Computer</span> <span class="op">-Force</span>
+    } <span class="kw">else</span> {
+        <span class="fn">Write-Host</span> <span class="str">"Reboot skipped. Apply manually when ready."</span> <span class="op">-ForegroundColor</span> Yellow
+    }
+
+} <span class="kw">catch</span> {
+    <span class="fn">Write-Host</span> <span class="str">"`n[ERROR] $($_.Exception.Message)"</span> <span class="op">-ForegroundColor</span> Red
+    <span class="fn">Add-Content</span> <span class="op">-Path</span> <span class="var">$LogFile</span> <span class="op">-Value</span> <span class="str">"[$Timestamp] ERROR renaming $OldName -> $NewName : $($_.Exception.Message)"</span>
+    <span class="kw">exit</span> <span class="num">1</span>
+}</code></pre>
+      </div>
+
+      <div class="notes-grid">
+        <div class="note-card">
+          <div class="note-label">Example Usage</div>
+          <div class="note-val"><code>.\Rename-Hostname.ps1 -NewName "VUMC-IT-042"</code><br><br>Skip reboot: add <code>-SkipReboot</code> flag</div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Name Rules</div>
+          <div class="note-val">Max 15 chars, letters/numbers/hyphens only. No spaces. Pattern validated before rename executes.</div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Log Location</div>
+          <div class="note-val"><code>C:\Logs\HostnameChange.log</code> — auto-created if missing.</div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Domain Joined?</div>
+          <div class="note-val">Add <code>-DomainCredential (Get-Credential)</code> to the Rename-Computer call for AD-joined machines.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCRIPT 02: User Account Info ═══ -->
+    <section class="script-section" id="s1">
+      <div class="script-header">
+        <div class="script-meta">
+          <span class="tag blue">Read-Only</span>
+        </div>
+        <h2 class="script-title">User Account Info &amp; Login Status</h2>
+        <p class="script-desc">Dumps local and domain user account details — last logon, password age, group memberships, lockout status, and whether the account is active. Essential first step for any user-facing ticket.</p>
+      </div>
+
+      <div class="alert info">
+        <span class="alert-icon">ℹ</span>
+        <span>No admin rights needed for local accounts. Domain queries may require elevated credentials depending on your AD policy.</span>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-toolbar">
+          <span class="code-lang">PowerShell</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code1')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <pre><code id="code1"><span class="cm"># ────────────────────────────────────────────────
+# Script : Get-UserInfo.ps1
+# Purpose: Display user account status at a glance
+# Usage  : .\Get-UserInfo.ps1 -Username "jsmith"
+# ────────────────────────────────────────────────</span>
+
+<span class="kw">param</span> (
+    [<span class="kw">string</span>] <span class="var">$Username</span> = <span class="var">$env:USERNAME</span>
+)
+
+<span class="fn">Write-Host</span> <span class="str">"`n=== USER ACCOUNT REPORT: $Username ==="</span> <span class="op">-ForegroundColor</span> Cyan
+
+<span class="cm"># ── Local Account ──────────────────────────────</span>
+<span class="kw">try</span> {
+    <span class="var">$Local</span> = <span class="fn">Get-LocalUser</span> <span class="op">-Name</span> <span class="var">$Username</span> <span class="op">-ErrorAction</span> Stop
+    <span class="var">$Groups</span> = (<span class="fn">Get-LocalGroup</span> | <span class="kw">Where-Object</span> {
+        (<span class="fn">Get-LocalGroupMember</span> <span class="var">$_</span>.Name <span class="op">-ErrorAction</span> SilentlyContinue |
+         <span class="kw">Where-Object</span> Name <span class="op">-like</span> <span class="str">"*$Username*"</span>)
+    }).Name <span class="op">-join</span> <span class="str">", "</span>
+
+    [<span class="fn">PSCustomObject</span>] @{
+        <span class="str">"Account"</span>       = <span class="var">$Local</span>.Name
+        <span class="str">"Full Name"</span>     = <span class="var">$Local</span>.FullName
+        <span class="str">"Enabled"</span>       = <span class="var">$Local</span>.Enabled
+        <span class="str">"Locked Out"</span>    = <span class="var">$Local</span>.IsLocked
+        <span class="str">"Last Logon"</span>    = <span class="var">$Local</span>.LastLogon
+        <span class="str">"Pwd Expires"</span>   = <span class="var">$Local</span>.PasswordExpires
+        <span class="str">"Pwd Required"</span>  = <span class="var">$Local</span>.PasswordRequired
+        <span class="str">"Local Groups"</span>  = <span class="var">$Groups</span>
+        <span class="str">"Description"</span>   = <span class="var">$Local</span>.Description
+    } | <span class="fn">Format-List</span>
+
+} <span class="kw">catch</span> {
+    <span class="fn">Write-Host</span> <span class="str">"[Local] User '$Username' not found on this machine."</span> <span class="op">-ForegroundColor</span> Yellow
+}
+
+<span class="cm"># ── Current Session Info ───────────────────────</span>
+<span class="fn">Write-Host</span> <span class="str">"`n=== ACTIVE SESSIONS ==="</span> <span class="op">-ForegroundColor</span> Cyan
+<span class="fn">query</span> user <span class="num">2</span>&gt;<span class="var">$null</span> | <span class="fn">Write-Host</span>
+
+<span class="cm"># ── Password Age (if current user) ────────────</span>
+<span class="kw">if</span> (<span class="var">$Username</span> <span class="op">-eq</span> <span class="var">$env:USERNAME</span>) {
+    <span class="var">$PwdSet</span> = (<span class="fn">Get-LocalUser</span> <span class="var">$Username</span>).PasswordLastSet
+    <span class="kw">if</span> (<span class="var">$PwdSet</span>) {
+        <span class="var">$Age</span> = (<span class="fn">Get-Date</span>) <span class="op">-</span> <span class="var">$PwdSet</span>
+        <span class="fn">Write-Host</span> <span class="str">"`nPassword age: $([int]$Age.TotalDays) days (set $PwdSet)"</span> <span class="op">-ForegroundColor</span> Cyan
+    }
+}
+
+<span class="fn">Write-Host</span> <span class="str">"`n[Done]`n"</span></code></pre>
+      </div>
+
+      <div class="notes-grid">
+        <div class="note-card">
+          <div class="note-label">Default Behavior</div>
+          <div class="note-val">Omit <code>-Username</code> to check the currently logged-in user automatically.</div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Domain Accounts</div>
+          <div class="note-val">Pipe to <code>Get-ADUser -Identity $Username -Properties *</code> if RSAT tools are installed.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCRIPT 03: Network Diagnostics ═══ -->
+    <section class="script-section" id="s2">
+      <div class="script-header">
+        <div class="script-meta">
+          <span class="tag blue">Read-Only</span>
+        </div>
+        <h2 class="script-title">Network Diagnostics &amp; IP Report</h2>
+        <p class="script-desc">Captures IP config, default gateway reachability, DNS resolution, and internet connectivity in one shot. Exports a timestamped report to the desktop. Replaces ipconfig + ping + nslookup manual steps.</p>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-toolbar">
+          <span class="code-lang">PowerShell</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code2')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <pre><code id="code2"><span class="cm"># ────────────────────────────────────────────────
+# Script : Get-NetworkDiag.ps1
+# Purpose: Full network snapshot — IP, DNS, ping
+# Usage  : .\Get-NetworkDiag.ps1
+# Output : Desktop\NetDiag_<hostname>_<date>.txt
+# ────────────────────────────────────────────────</span>
+
+<span class="var">$Report</span>  = [<span class="fn">System.Text.StringBuilder</span>]::new()
+<span class="var">$Date</span>    = <span class="fn">Get-Date</span> <span class="op">-Format</span> <span class="str">"yyyy-MM-dd_HHmm"</span>
+<span class="var">$OutFile</span> = <span class="str">"$env:USERPROFILE\Desktop\NetDiag_$env:COMPUTERNAME`_$Date.txt"</span>
+
+<span class="kw">function</span> <span class="fn">Log</span>(<span class="var">$line</span>) {
+    <span class="fn">Write-Host</span> <span class="var">$line</span>
+    [<span class="kw">void</span>] <span class="var">$Report</span>.<span class="fn">AppendLine</span>(<span class="var">$line</span>)
+}
+
+<span class="fn">Log</span> <span class="str">"=== NETWORK DIAGNOSTIC REPORT ==="</span>
+<span class="fn">Log</span> <span class="str">"Host    : $env:COMPUTERNAME"</span>
+<span class="fn">Log</span> <span class="str">"User    : $env:USERNAME"</span>
+<span class="fn">Log</span> <span class="str">"Date    : $(Get-Date)"</span>
+<span class="fn">Log</span> <span class="str">""</span>
+
+<span class="cm"># ── Adapters ──────────────────────────────────</span>
+<span class="fn">Log</span> <span class="str">"--- ACTIVE ADAPTERS ---"</span>
+<span class="fn">Get-NetIPAddress</span> <span class="op">-AddressFamily</span> IPv4 |
+    <span class="kw">Where-Object</span> { <span class="var">$_</span>.InterfaceAlias <span class="op">-notlike</span> <span class="str">"*Loopback*"</span> } |
+    <span class="kw">Select-Object</span> InterfaceAlias, IPAddress, PrefixLength |
+    <span class="kw">ForEach-Object</span> {
+        <span class="fn">Log</span> <span class="str">"  [$($_.InterfaceAlias)] $($_.IPAddress)/$($_.PrefixLength)"</span>
+    }
+
+<span class="cm"># ── Default Gateway ───────────────────────────</span>
+<span class="fn">Log</span> <span class="str">"`n--- GATEWAY PING ---"</span>
+<span class="var">$GW</span> = (<span class="fn">Get-NetRoute</span> <span class="op">-DestinationPrefix</span> <span class="str">"0.0.0.0/0"</span> |
+        <span class="fn">Sort-Object</span> RouteMetric | <span class="fn">Select-Object</span> <span class="op">-First</span> <span class="num">1</span>).NextHop
+<span class="kw">if</span> (<span class="var">$GW</span>) {
+    <span class="var">$Ping</span> = <span class="fn">Test-Connection</span> <span class="op">-ComputerName</span> <span class="var">$GW</span> <span class="op">-Count</span> <span class="num">2</span> <span class="op">-Quiet</span>
+    <span class="fn">Log</span> <span class="str">"  Gateway $GW : $(if ($Ping) {'REACHABLE'} else {'UNREACHABLE'})"</span>
+} <span class="kw">else</span> { <span class="fn">Log</span> <span class="str">"  No default gateway found."</span> }
+
+<span class="cm"># ── DNS Resolution ────────────────────────────</span>
+<span class="fn">Log</span> <span class="str">"`n--- DNS CHECK ---"</span>
+<span class="var">$DNSServers</span> = (<span class="fn">Get-DnsClientServerAddress</span> <span class="op">-AddressFamily</span> IPv4 |
+               <span class="kw">Where-Object</span> ServerAddresses | <span class="fn">Select-Object</span> <span class="op">-First</span> <span class="num">1</span>).ServerAddresses
+<span class="fn">Log</span> <span class="str">"  DNS Servers : $($DNSServers -join ', ')"</span>
+
+<span class="kw">foreach</span> (<span class="var">$host</span> <span class="kw">in</span> @(<span class="str">"google.com"</span>, <span class="str">"microsoft.com"</span>)) {
+    <span class="kw">try</span> {
+        <span class="var">$ip</span> = ([<span class="fn">System.Net.Dns</span>]::<span class="fn">GetHostAddresses</span>(<span class="var">$host</span>))[<span class="num">0</span>].IPAddressToString
+        <span class="fn">Log</span> <span class="str">"  $host -> $ip [OK]"</span>
+    } <span class="kw">catch</span> { <span class="fn">Log</span> <span class="str">"  $host -> FAILED"</span> }
+}
+
+<span class="cm"># ── Internet Connectivity ─────────────────────</span>
+<span class="fn">Log</span> <span class="str">"`n--- INTERNET PING ---"</span>
+<span class="kw">foreach</span> (<span class="var">$target</span> <span class="kw">in</span> @(<span class="str">"8.8.8.8"</span>, <span class="str">"1.1.1.1"</span>)) {
+    <span class="var">$ok</span> = <span class="fn">Test-Connection</span> <span class="op">-ComputerName</span> <span class="var">$target</span> <span class="op">-Count</span> <span class="num">1</span> <span class="op">-Quiet</span>
+    <span class="fn">Log</span> <span class="str">"  $target : $(if ($ok) {'REACHABLE'} else {'NO RESPONSE'})"</span>
+}
+
+<span class="cm"># ── Save Report ───────────────────────────────</span>
+<span class="var">$Report</span>.<span class="fn">ToString</span>() | <span class="fn">Out-File</span> <span class="op">-FilePath</span> <span class="var">$OutFile</span> <span class="op">-Encoding</span> UTF8
+<span class="fn">Write-Host</span> <span class="str">"`nReport saved: $OutFile"</span> <span class="op">-ForegroundColor</span> Green</code></pre>
+      </div>
+
+      <div class="notes-grid">
+        <div class="note-card">
+          <div class="note-label">Output File</div>
+          <div class="note-val">Saved to the user's Desktop as <code>NetDiag_HOSTNAME_DATE.txt</code> — attach to tickets.</div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Customizing Targets</div>
+          <div class="note-val">Edit the DNS and ping arrays to include internal hostnames like your domain controller IP.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCRIPT 04: Disk & Hardware Info ═══ -->
+    <section class="script-section" id="s3">
+      <div class="script-header">
+        <div class="script-meta">
+          <span class="tag blue">Read-Only</span>
+        </div>
+        <h2 class="script-title">Disk &amp; Hardware Inventory</h2>
+        <p class="script-desc">Pulls serial number, make/model, RAM, CPU, disk usage, OS version, and uptime into a formatted summary. Perfect for asset tagging, CMDB updates, or escalation tickets.</p>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-toolbar">
+          <span class="code-lang">PowerShell</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code3')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <pre><code id="code3"><span class="cm"># ────────────────────────────────────────────────
+# Script : Get-HardwareInventory.ps1
+# Purpose: Full hardware/OS snapshot for asset mgmt
+# Usage  : .\Get-HardwareInventory.ps1
+# ────────────────────────────────────────────────</span>
+
+<span class="var">$CS</span>   = <span class="fn">Get-CimInstance</span> Win32_ComputerSystem
+<span class="var">$OS</span>   = <span class="fn">Get-CimInstance</span> Win32_OperatingSystem
+<span class="var">$BIOS</span> = <span class="fn">Get-CimInstance</span> Win32_BIOS
+<span class="var">$CPU</span>  = <span class="fn">Get-CimInstance</span> Win32_Processor | <span class="fn">Select-Object</span> <span class="op">-First</span> <span class="num">1</span>
+<span class="var">$RAM</span>  = [<span class="fn">math</span>]::<span class="fn">Round</span>(<span class="var">$CS</span>.TotalPhysicalMemory / <span class="num">1GB</span>, <span class="num">1</span>)
+<span class="var">$Uptime</span> = (<span class="fn">Get-Date</span>) <span class="op">-</span> <span class="var">$OS</span>.LastBootUpTime
+
+<span class="fn">Write-Host</span> <span class="str">"`n=== HARDWARE INVENTORY ==="</span> <span class="op">-ForegroundColor</span> Cyan
+
+[<span class="fn">PSCustomObject</span>] @{
+    <span class="str">"Hostname"</span>     = <span class="var">$env:COMPUTERNAME</span>
+    <span class="str">"Manufacturer"</span> = <span class="var">$CS</span>.Manufacturer
+    <span class="str">"Model"</span>        = <span class="var">$CS</span>.Model
+    <span class="str">"Serial"</span>       = <span class="var">$BIOS</span>.SerialNumber
+    <span class="str">"CPU"</span>          = <span class="var">$CPU</span>.Name.<span class="fn">Trim</span>()
+    <span class="str">"CPU Cores"</span>    = <span class="str">"$($CPU.NumberOfCores) cores / $($CPU.NumberOfLogicalProcessors) threads"</span>
+    <span class="str">"RAM (GB)"</span>     = <span class="var">$RAM</span>
+    <span class="str">"OS"</span>           = <span class="var">$OS</span>.Caption
+    <span class="str">"OS Build"</span>     = <span class="var">$OS</span>.BuildNumber
+    <span class="str">"OS Arch"</span>      = <span class="var">$OS</span>.OSArchitecture
+    <span class="str">"Last Boot"</span>    = <span class="var">$OS</span>.LastBootUpTime
+    <span class="str">"Uptime"</span>       = <span class="str">"$($Uptime.Days)d $($Uptime.Hours)h $($Uptime.Minutes)m"</span>
+} | <span class="fn">Format-List</span>
+
+<span class="cm"># ── Disk Usage ────────────────────────────────</span>
+<span class="fn">Write-Host</span> <span class="str">"=== DISK USAGE ==="</span> <span class="op">-ForegroundColor</span> Cyan
+<span class="fn">Get-CimInstance</span> Win32_LogicalDisk <span class="op">-Filter</span> <span class="str">"DriveType=3"</span> |
+    <span class="kw">Select-Object</span> DeviceID,
+        @{N=<span class="str">'Size(GB)'</span>;E={[<span class="fn">math</span>]::<span class="fn">Round</span>(<span class="var">$_</span>.Size/<span class="num">1GB</span>,<span class="num">1</span>)}},
+        @{N=<span class="str">'Free(GB)'</span>;E={[<span class="fn">math</span>]::<span class="fn">Round</span>(<span class="var">$_</span>.FreeSpace/<span class="num">1GB</span>,<span class="num">1</span>)}},
+        @{N=<span class="str">'Used%'</span>;E={
+            <span class="kw">if</span> (<span class="var">$_</span>.Size <span class="op">-gt</span> <span class="num">0</span>) {
+                [<span class="fn">math</span>]::<span class="fn">Round</span>((<span class="num">1</span> <span class="op">-</span> (<span class="var">$_</span>.FreeSpace/<span class="var">$_</span>.Size))<span class="op">*</span><span class="num">100</span>,<span class="num">1</span>)
+            } <span class="kw">else</span> { <span class="str">"N/A"</span> }
+        }} |
+    <span class="fn">Format-Table</span> <span class="op">-AutoSize</span>
+
+<span class="cm"># ── Network Adapters ──────────────────────────</span>
+<span class="fn">Write-Host</span> <span class="str">"=== NETWORK ADAPTERS ==="</span> <span class="op">-ForegroundColor</span> Cyan
+<span class="fn">Get-NetAdapter</span> | <span class="kw">Where-Object</span> Status <span class="op">-eq</span> <span class="str">'Up'</span> |
+    <span class="kw">Select-Object</span> Name, MacAddress, LinkSpeed |
+    <span class="fn">Format-Table</span> <span class="op">-AutoSize</span></code></pre>
+      </div>
+
+      <div class="notes-grid">
+        <div class="note-card">
+          <div class="note-label">Asset Tagging</div>
+          <div class="note-val">Serial number comes from BIOS — matches the physical label on most Dell, Lenovo, HP machines.</div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Export to CSV</div>
+          <div class="note-val">Pipe the PSCustomObject to <code>Export-Csv -Path "$env:DESKTOP\inv.csv" -NoTypeInformation</code></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCRIPT 05: Service Restart ═══ -->
+    <section class="script-section" id="s4">
+      <div class="script-header">
+        <div class="script-meta">
+          <span class="tag">Admin Required</span>
+        </div>
+        <h2 class="script-title">Service Restart &amp; Status Checker</h2>
+        <p class="script-desc">Safely stops and restarts one or more Windows services with pre/post status confirmation, a timeout guard, and a log entry. Useful for Print Spooler resets, Windows Update loops, VPN services, and VDI agents.</p>
+      </div>
+
+      <div class="alert success">
+        <span class="alert-icon">✓</span>
+        <span>Pass multiple service names in a comma-separated list — the script handles them in sequence with individual status checks.</span>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-toolbar">
+          <span class="code-lang">PowerShell</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code4')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <pre><code id="code4"><span class="cm">#Requires -RunAsAdministrator
+# ────────────────────────────────────────────────
+# Script : Restart-Services.ps1
+# Purpose: Restart named services with logging
+# Usage  : .\Restart-Services.ps1 -Names "Spooler","WinRM"
+# ────────────────────────────────────────────────</span>
+
+<span class="kw">param</span> (
+    [<span class="kw">Parameter</span>(Mandatory)]
+    [<span class="kw">string</span>[]] <span class="var">$Names</span>,
+    [<span class="kw">int</span>] <span class="var">$TimeoutSec</span> = <span class="num">30</span>
+)
+
+<span class="var">$LogFile</span> = <span class="str">"C:\Logs\ServiceRestart.log"</span>
+<span class="kw">if</span> (<span class="op">-not</span> (<span class="fn">Test-Path</span> <span class="str">"C:\Logs"</span>)) { <span class="fn">New-Item</span> <span class="op">-ItemType</span> Directory <span class="op">-Path</span> <span class="str">"C:\Logs"</span> | <span class="fn">Out-Null</span> }
+
+<span class="kw">foreach</span> (<span class="var">$SvcName</span> <span class="kw">in</span> <span class="var">$Names</span>) {
+    <span class="var">$Timestamp</span> = <span class="fn">Get-Date</span> <span class="op">-Format</span> <span class="str">"yyyy-MM-dd HH:mm:ss"</span>
+
+    <span class="kw">try</span> {
+        <span class="var">$Svc</span> = <span class="fn">Get-Service</span> <span class="op">-Name</span> <span class="var">$SvcName</span> <span class="op">-ErrorAction</span> Stop
+        <span class="var">$WasBefore</span> = <span class="var">$Svc</span>.Status
+
+        <span class="fn">Write-Host</span> <span class="str">"`n[$SvcName]"</span> <span class="op">-ForegroundColor</span> Cyan
+        <span class="fn">Write-Host</span> <span class="str">"  Display  : $($Svc.DisplayName)"</span>
+        <span class="fn">Write-Host</span> <span class="str">"  Status   : $WasBefore"</span>
+        <span class="fn">Write-Host</span> <span class="str">"  Stopping..."</span>
+
+        <span class="fn">Stop-Service</span> <span class="op">-Name</span> <span class="var">$SvcName</span> <span class="op">-Force</span> <span class="op">-ErrorAction</span> Stop
+
+        <span class="cm"># Wait for stop</span>
+        <span class="var">$Waited</span> = <span class="num">0</span>
+        <span class="kw">while</span> ((<span class="fn">Get-Service</span> <span class="var">$SvcName</span>).Status <span class="op">-ne</span> <span class="str">'Stopped'</span> <span class="op">-and</span> <span class="var">$Waited</span> <span class="op">-lt</span> <span class="var">$TimeoutSec</span>) {
+            <span class="fn">Start-Sleep</span> <span class="op">-Seconds</span> <span class="num">1</span>; <span class="var">$Waited</span><span class="op">++</span>
+        }
+
+        <span class="fn">Start-Service</span> <span class="op">-Name</span> <span class="var">$SvcName</span> <span class="op">-ErrorAction</span> Stop
+
+        <span class="cm"># Wait for running</span>
+        <span class="var">$Waited</span> = <span class="num">0</span>
+        <span class="kw">while</span> ((<span class="fn">Get-Service</span> <span class="var">$SvcName</span>).Status <span class="op">-ne</span> <span class="str">'Running'</span> <span class="op">-and</span> <span class="var">$Waited</span> <span class="op">-lt</span> <span class="var">$TimeoutSec</span>) {
+            <span class="fn">Start-Sleep</span> <span class="op">-Seconds</span> <span class="num">1</span>; <span class="var">$Waited</span><span class="op">++</span>
+        }
+
+        <span class="var">$FinalStatus</span> = (<span class="fn">Get-Service</span> <span class="var">$SvcName</span>).Status
+        <span class="fn">Write-Host</span> <span class="str">"  New Status: $FinalStatus"</span> <span class="op">-ForegroundColor</span> Green
+        <span class="fn">Add-Content</span> <span class="var">$LogFile</span> <span class="str">"[$Timestamp] RESTART OK: $SvcName ($WasBefore -> $FinalStatus) | $env:USERNAME"</span>
+
+    } <span class="kw">catch</span> {
+        <span class="fn">Write-Host</span> <span class="str">"  [ERROR] $($_.Exception.Message)"</span> <span class="op">-ForegroundColor</span> Red
+        <span class="fn">Add-Content</span> <span class="var">$LogFile</span> <span class="str">"[$Timestamp] ERROR: $SvcName | $($_.Exception.Message)"</span>
+    }
+}
+
+<span class="fn">Write-Host</span> <span class="str">"`nLog: $LogFile`n"</span></code></pre>
+      </div>
+
+      <div class="notes-grid">
+        <div class="note-card">
+          <div class="note-label">Common Services</div>
+          <div class="note-val">
+            <code>Spooler</code> — Print Spooler<br>
+            <code>WinRM</code> — Remote Mgmt<br>
+            <code>wuauserv</code> — Windows Update<br>
+            <code>BITS</code> — Background Transfer
+          </div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Timeout</div>
+          <div class="note-val">Default is 30s per service. Override: <code>-TimeoutSec 60</code> for slower services like AV engines.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCRIPT 06: Remote Session Log ═══ -->
+    <section class="script-section" id="s5">
+      <div class="script-header">
+        <div class="script-meta">
+          <span class="tag">Admin Required</span>
+          <span class="tag blue">Event Log</span>
+        </div>
+        <h2 class="script-title">Remote Session &amp; Login Audit Log</h2>
+        <p class="script-desc">Reads Windows Security event logs to surface recent RDP and interactive login activity — who logged in, when, from where, and whether it succeeded or failed. Useful for onsite audits, MDM checks, and incident response.</p>
+      </div>
+
+      <div class="alert warn">
+        <span class="alert-icon">⚡</span>
+        <span>Security event log access requires Administrator. On Intune/MDM machines, policies may restrict log size — check with your MDM admin if results are sparse.</span>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-toolbar">
+          <span class="code-lang">PowerShell</span>
+          <button class="copy-btn" onclick="copyCode(this, 'code5')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+        <pre><code id="code5"><span class="cm">#Requires -RunAsAdministrator
+# ────────────────────────────────────────────────
+# Script : Get-LoginAudit.ps1
+# Purpose: Show recent logon events from Security log
+# Usage  : .\Get-LoginAudit.ps1 -Days 7 -MaxResults 50
+# ────────────────────────────────────────────────</span>
+
+<span class="kw">param</span> (
+    [<span class="kw">int</span>] <span class="var">$Days</span>       = <span class="num">3</span>,
+    [<span class="kw">int</span>] <span class="var">$MaxResults</span> = <span class="num">30</span>
+)
+
+<span class="var">$Since</span> = (<span class="fn">Get-Date</span>).<span class="fn">AddDays</span>(<span class="op">-</span><span class="var">$Days</span>)
+
+<span class="cm"># Event IDs:
+#   4624 = Successful logon
+#   4625 = Failed logon
+#   4634 = Logoff
+#   4648 = Logon using explicit credentials (RunAs)</span>
+
+<span class="var">$EventIDs</span> = @(<span class="num">4624</span>, <span class="num">4625</span>, <span class="num">4648</span>)
+
+<span class="fn">Write-Host</span> <span class="str">"`n=== LOGIN AUDIT ($Days days) — $env:COMPUTERNAME ==="</span> <span class="op">-ForegroundColor</span> Cyan
+
+<span class="kw">try</span> {
+    <span class="var">$Events</span> = <span class="fn">Get-WinEvent</span> <span class="op">-FilterHashtable</span> @{
+        LogName   = <span class="str">'Security'</span>
+        Id        = <span class="var">$EventIDs</span>
+        StartTime = <span class="var">$Since</span>
+    } <span class="op">-MaxEvents</span> <span class="var">$MaxResults</span> <span class="op">-ErrorAction</span> Stop
+
+} <span class="kw">catch</span> {
+    <span class="fn">Write-Host</span> <span class="str">"[ERROR] $($_.Exception.Message)"</span> <span class="op">-ForegroundColor</span> Red
+    <span class="kw">exit</span> <span class="num">1</span>
+}
+
+<span class="var">$Parsed</span> = <span class="kw">foreach</span> (<span class="var">$e</span> <span class="kw">in</span> <span class="var">$Events</span>) {
+    <span class="var">$xml</span>  = [<span class="fn">xml</span>] <span class="var">$e</span>.ToXml()
+    <span class="var">$data</span> = <span class="var">$xml</span>.Event.EventData.Data
+
+    <span class="var">$logonType</span> = (<span class="var">$data</span> | <span class="kw">Where-Object</span> Name <span class="op">-eq</span> <span class="str">'LogonType'</span>).<span class="str">'#text'</span>
+    <span class="var">$typeLabel</span> = <span class="kw">switch</span> (<span class="var">$logonType</span>) {
+        <span class="num">2</span>  { <span class="str">"Interactive"</span> }
+        <span class="num">3</span>  { <span class="str">"Network"</span> }
+        <span class="num">10</span> { <span class="str">"RemoteInteractive (RDP)"</span> }
+        <span class="num">11</span> { <span class="str">"CachedInteractive"</span> }
+        <span class="kw">default</span> { <span class="str">"Type $logonType"</span> }
+    }
+
+    [<span class="fn">PSCustomObject</span>] @{
+        <span class="str">"Time"</span>      = <span class="var">$e</span>.TimeCreated
+        <span class="str">"Event"</span>     = <span class="kw">switch</span> (<span class="var">$e</span>.Id) {
+                          <span class="num">4624</span> { <span class="str">"SUCCESS"</span> }
+                          <span class="num">4625</span> { <span class="str">"FAILED"</span> }
+                          <span class="num">4648</span> { <span class="str">"EXPLICIT"</span> }
+                      }
+        <span class="str">"User"</span>      = (<span class="var">$data</span> | <span class="kw">Where-Object</span> Name <span class="op">-eq</span> <span class="str">'TargetUserName'</span>).<span class="str">'#text'</span>
+        <span class="str">"Domain"</span>    = (<span class="var">$data</span> | <span class="kw">Where-Object</span> Name <span class="op">-eq</span> <span class="str">'TargetDomainName'</span>).<span class="str">'#text'</span>
+        <span class="str">"Type"</span>      = <span class="var">$typeLabel</span>
+        <span class="str">"Source IP"</span> = (<span class="var">$data</span> | <span class="kw">Where-Object</span> Name <span class="op">-eq</span> <span class="str">'IpAddress'</span>).<span class="str">'#text'</span>
+    }
+}
+
+<span class="var">$Parsed</span> | <span class="fn">Where-Object</span> { <span class="var">$_</span>.User <span class="op">-notlike</span> <span class="str">"*$"</span> <span class="op">-and</span> <span class="var">$_</span>.User <span class="op">-ne</span> <span class="str">"SYSTEM"</span> } |
+    <span class="fn">Sort-Object</span> Time <span class="op">-Descending</span> |
+    <span class="fn">Format-Table</span> <span class="op">-AutoSize</span>
+
+<span class="fn">Write-Host</span> <span class="str">"Total events: $($Events.Count) | Filtered to $($Parsed.Count) user logons`n"</span></code></pre>
+      </div>
+
+      <div class="notes-grid">
+        <div class="note-card">
+          <div class="note-label">Key Event IDs</div>
+          <div class="note-val">
+            <code>4624</code> Successful logon<br>
+            <code>4625</code> Failed logon<br>
+            <code>4648</code> Explicit credential use<br>
+            <code>4634</code> Logoff (not queried by default)
+          </div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Logon Types</div>
+          <div class="note-val">
+            Type <code>2</code> = Console interactive<br>
+            Type <code>3</code> = Network share<br>
+            Type <code>10</code> = RDP session
+          </div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Extend Range</div>
+          <div class="note-val">Default shows 3 days. Run with <code>-Days 14</code> to widen the window for incident response.</div>
+        </div>
+        <div class="note-card">
+          <div class="note-label">Export to CSV</div>
+          <div class="note-val">Append <code>| Export-Csv C:\Logs\logins.csv -NoTypeInformation</code> to save the table.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  function showScript(idx, el) {
+    document.querySelectorAll('.script-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('s' + idx).classList.add('active');
+    el.classList.add('active');
+  }
+
+  function copyCode(btn, id) {
+    const raw = document.getElementById(id).innerText;
+    navigator.clipboard.writeText(raw).then(() => {
+      btn.classList.add('copied');
+      btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Copy';
+      }, 2000);
+    });
+  }
+</script>
+
+</body>
+</html>
